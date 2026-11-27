@@ -24,6 +24,11 @@ class UserRepository:
         result = await self.session.exec(statement)
         return result.first()
 
+    async def get_by_username(self, username: str):
+        statement = select(UserDB).where(UserDB.username == username)
+        result = await self.session.exec(statement)
+        return result.first()
+
     async def get_all(self):
         statement = select(UserDB)
         result = await self.session.exec(statement)

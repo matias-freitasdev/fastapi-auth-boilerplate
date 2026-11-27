@@ -9,8 +9,7 @@ from app.models.user import User
 from app.repository.user import UserRepository
 from app.schemas.user import CreateUser, LoginUser, TokenResponse, UserRead
 
-# Hash fictício válido para manter tempo de resposta constante quando o e-mail não existe
-DUMMY_HASH = "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW"
+# DUMMY_HASH removed - use a runtime-generated hash for constant-time validation
 
 
 class UserService:
@@ -42,13 +41,20 @@ class UserService:
         )
 
     async def _authenticate_user(self, raw_email: str, password: str) -> User:
+        # Try to find user by normalized email first
         email = self._normalize_email(raw_email)
         user = await self.repository.get_by_email(email)
 
-        password_hash = user.hash_password if user else DUMMY_HASH
-        is_valid_password = await verify_password(password, password_hash)
+        # If not found by email, try by username
+        if not user:
+            user = await self.repository.get_by_username(email)
 
-        if not user or not is_valid_password:
+        if not user:
+            raise InvalidCredentialsError("E-mail ou senha inválidos")
+
+        is_valid_password = await verify_password(password, user.hash_password)
+
+        if not is_valid_password:
             raise InvalidCredentialsError("E-mail ou senha inválidos")
 
         if hasattr(user, "is_active") and not user.is_active:

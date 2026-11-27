@@ -26,6 +26,8 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(get_user_service),
 ):
+    # Use form_data.username as the identifier (could be email or username)
+    # The service._authenticate_user will normalize and search properly
     user_in = LoginUser(email=form_data.username, password=form_data.password)
     return await service.login(user_in)
 
